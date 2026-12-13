@@ -1,23 +1,28 @@
-# Generic PDF AI Assistant – Manual Retrieval
-
-A PDF-based Retrieval-Augmented Generation (RAG) application built using Python, LangChain, and Google Gemini.
+# Generic PDF AI Assistant – RAG Implementations
 
 ## Overview
 
-Accepts a PDF document, retrieves relevant text chunks based on a user's question, and generates an answer using an LLM.
+A PDF-based AI assistant built using **LangChain and Google Gemini**. It demonstrates two approaches to Retrieval-Augmented Generation (RAG):
 
-**Retrieval is implemented manually without using a vector database.**
+1. **Manual Retrieval** – Document embeddings and similarity search are implemented manually.
+2. **Automated Retrieval** – LangChain's Vector Store handles embedding storage and similarity search.
 
-## RAG Workflow
+Both approaches retrieve relevant PDF content and use Gemini to generate context-aware answers.
 
-1. **PDF Loading:** Extract text using `PyPDFLoader`.
-2. **Text Splitting:** Split extracted text into smaller chunks using `RecursiveCharacterTextSplitter`.
-3. **Document Embeddings:** Generate embeddings for each chunk using `gemini-embedding-001`.
-4. **Query Embedding:** Convert the user's question into an embedding using the same embedding model.
-5. **Similarity Calculation:** Calculate cosine similarity between the query and document embeddings.
-6. **Ranking:** Sort chunks by similarity score in descending order.
-7. **Top-K Retrieval:** Select the top 3 matching chunks.
-8. **Answer Generation:** Pass retrieved context and the user's question to Gemini to generate an answer.
+---
+
+# 1. Manual Retrieval
+
+## Workflow
+
+1. Load PDF using `PyPDFLoader`.
+2. Split document into chunks using `RecursiveCharacterTextSplitter`.
+3. Generate embeddings using Google Gemini.
+4. Generate an embedding for the user query.
+5. Calculate cosine similarity between query and document embeddings.
+6. Sort results and retrieve the Top-K relevant chunks.
+7. Pass retrieved context and question to Gemini.
+8. Generate the final answer using an LCEL chain.
 
 ## Architecture
 
@@ -25,7 +30,7 @@ Accepts a PDF document, retrieves relevant text chunks based on a user's questio
 PDF Document
      |
      v
-PDF Loader
+PyPDFLoader
      |
      v
 Text Splitter
@@ -34,8 +39,11 @@ Text Splitter
 Document Chunks
      |
      v
-Document Embeddings
-     
+Gemini Embeddings
+     |
+     v
+Document Vectors
+     |
 User Question
      |
      v
@@ -45,59 +53,157 @@ Query Embedding
 Cosine Similarity
      |
      v
-Similarity Ranking
+Sort & Retrieve Top-K
      |
      v
-Top-K Retrieval
-     |
-     v
-Retrieved Context
+Retrieved Context + Question
      |
      v
 Gemini LLM
      |
      v
-Generated Answer
+Final Answer
 ```
 
 ## Retrieval Configuration
 
 | Parameter | Value |
 |---|---|
-| Chunk size | 800 |
-| Chunk overlap | 120 |
+| Chunk Size | 800 |
+| Chunk Overlap | 120 |
 | Top-K | 3 |
-| Embedding model | `gemini-embedding-001` |
-| Retrieval method | Manual cosine similarity |
-| Vector database | Not used |
-
-## Technology Stack
-
-| Technology | Purpose |
-|---|---|
-| Python | Application development |
-| LangChain | RAG components and LLM integration |
-| PyPDFLoader | PDF text extraction |
-| RecursiveCharacterTextSplitter | Text chunking |
-| Google Gemini Embeddings | Embedding generation |
-| Cosine Similarity | Similarity calculation |
-| Google Gemini | Answer generation |
-| LCEL | LLM chain composition |
+| Embedding Model | `gemini-embedding-001` |
+| Similarity | Manual Cosine Similarity |
+| Vector Database | Not Used |
 
 ## Key Concepts
 
-- PDF loading and text extraction
-- Recursive text splitting and chunk overlap
-- Document and query embeddings
+- Document loading and text splitting
+- Text embeddings
+- Query embeddings
 - Cosine similarity
-- Similarity-based ranking
-- Top-K document retrieval
-- Context-grounded LLM responses
+- Top-K retrieval
+- LCEL chain for answer generation
 
 ## Current Limitations
 
-- Embeddings are maintained in application memory.
-- Similarity is calculated manually against document chunks.
-- Ranking is performed using Python sorting.
+- Embeddings are stored in memory.
+- Similarity calculation is implemented manually.
+- Results are sorted using Python.
 - No persistent vector storage.
-- Retrieval quality depends on chunking, embedding quality, and similarity ranking.
+- Retrieval quality depends on chunking, embeddings, and ranking.
+
+---
+
+# 2. Automated Retrieval
+
+## Workflow
+
+1. Load PDF using `PyPDFLoader`.
+2. Split document into chunks using `RecursiveCharacterTextSplitter`.
+3. Initialize LangChain's `InMemoryVectorStore`.
+4. Generate and store document embeddings using Google Gemini.
+5. Pass the user question to the vector store.
+6. Retrieve the Top-K relevant chunks using similarity search.
+7. Pass retrieved context and question to Gemini.
+8. Generate the final answer using an LCEL chain.
+
+## Architecture
+
+```text
+PDF Document
+     |
+     v
+PyPDFLoader
+     |
+     v
+Text Splitter
+     |
+     v
+Document Chunks
+     |
+     v
+InMemoryVectorStore
+     |
+     v
+Gemini Embeddings
+     |
+     v
+Stored Document Vectors
+     |
+User Question
+     |
+     v
+Similarity Search
+     |
+     v
+Top-K Retrieved Chunks
+     |
+     v
+Retrieved Context + Question
+     |
+     v
+Gemini LLM
+     |
+     v
+Final Answer
+```
+
+## Retrieval Configuration
+
+| Parameter | Value |
+|---|---|
+| Chunk Size | 100 |
+| Chunk Overlap | 15 |
+| Top-K | 2 |
+| Embedding Model | `gemini-embedding-001` |
+| Vector Store | `InMemoryVectorStore` |
+| Retrieval Method | `similarity_search_with_score()` |
+
+## Key Concepts
+
+- LangChain Vector Stores
+- `InMemoryVectorStore`
+- Automatic document embedding and storage
+- Semantic similarity search
+- Top-K retrieval
+- Separation of retrieval and answer generation
+
+## Benefits
+
+- No need to implement cosine similarity manually.
+- No need to sort similarity scores manually.
+- Vector store manages document embeddings.
+- Retrieval code is simpler and easier to maintain.
+
+## Current Limitations
+
+- Data is stored in memory.
+- Vector store is not persistent.
+- Embeddings and index need to be recreated when the application restarts.
+- Retrieval quality still depends on chunking and embedding quality.
+
+---
+
+# 3. Manual vs Automated Retrieval
+
+| Feature | Manual Retrieval | Automated Retrieval |
+|---|---|---|
+| Embedding Generation | Manual | Vector Store |
+| Vector Storage | In-memory Python list | InMemoryVectorStore |
+| Similarity Calculation | Manual cosine similarity | Built-in |
+| Result Sorting | Manual | Built-in |
+| Top-K Retrieval | Manual | Built-in |
+| Persistence | No | No |
+| Implementation | More control | Less code |
+
+---
+
+## Learning Outcome
+
+This project demonstrates how RAG works internally and how LangChain simplifies retrieval through Vector Stores.
+
+- **Manual Retrieval:** Understand embeddings, cosine similarity, and ranking.
+- **Automated Retrieval:** Understand how LangChain Vector Stores manage embeddings and semantic search.
+
+**Note:** Both implementations use Google Gemini for embeddings and answer generation. The retrieval configurations differ, so this is a comparison of implementation approaches, not a controlled performance benchmark.
